@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Nintendo Switch Light Theme</title>
+<title>Playstation 0.1 </title>
 <style>
   *, *::before, *::after {
     box-sizing: border-box;
@@ -19,11 +19,76 @@
     align-items: flex-start;
     min-height: 100vh;
   }
+
+  /* Username prompt overlay */
+  #username-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    color: white;
+  }
+  #username-overlay.hidden {
+    display: none;
+  }
+
+  .username-box {
+    background: #222;
+    padding: 2.5rem 3.5rem;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    text-align: center;
+    min-width: 380px;
+    max-width: 90vw;
+  }
+  .username-box h2 {
+    margin: 0 0 1.8rem;
+    font-size: 1.9rem;
+    color: #eee;
+  }
+  #username-input {
+    width: 100%;
+    max-width: 340px;
+    padding: 14px 18px;
+    font-size: 1.2rem;
+    border: 2px solid #555;
+    border-radius: 12px;
+    background: #111;
+    color: white;
+    outline: none;
+  }
+  #username-input:focus {
+    border-color: #00C8FF;
+    box-shadow: 0 0 0 4px rgba(0,200,255,0.25);
+  }
+  #confirm-username {
+    margin-top: 1.8rem;
+    padding: 14px 56px;
+    font-size: 1.2rem;
+    background: linear-gradient(135deg, #00C8FF, #007BFF);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  #confirm-username:hover:not(:disabled) {
+    background: linear-gradient(135deg, #00b8ff, #006acc);
+    transform: translateY(-1px);
+  }
+  #confirm-username:disabled {
+    background: #666;
+    cursor: not-allowed;
+  }
+
   /* Style for the player text color, so it can be dynamically changed */
   #playerText {
     color: #333;
   }
-
   .user-icon {
     position: absolute;
     top: 20px;
@@ -261,7 +326,7 @@
     border: none;
     font-size: 2em;
     cursor: pointer;
-    color: black; /* default, will be set on load */
+    color: black;
     width: 40px;
     height: 40px;
     display: flex;
@@ -273,7 +338,6 @@
   .close-store:hover {
     background: rgba(255,255,255,0.2);
   }
-
   .no-results {
     text-align: center;
     color: #666;
@@ -281,7 +345,6 @@
     padding: 40px;
     display: none;
   }
-
   /* Gear Button Styles */
   .gear-button {
     position: fixed;
@@ -301,11 +364,10 @@
     z-index: 1001;
     box-shadow: 0 2px 8px rgba(0,0,0,0.3);
   }
-
   /* Gear Menu Styles */
   .gear-menu {
     position: fixed;
-    bottom: 80px; /* above the gear button */
+    bottom: 80px;
     right: 20px;
     background: #fff;
     border-radius: 10px;
@@ -332,8 +394,18 @@
 </style>
 </head>
 <body>
+
+<!-- Username prompt overlay – shown every time -->
+<div id="username-overlay">
+  <div class="username-box">
+    <h2>What's Your Name?</h2>
+    <input type="text" id="username-input" placeholder="Your name..." autofocus maxlength="18" />
+    <button id="confirm-username" disabled>Start</button>
+  </div>
+</div>
+
 <div class="user-icon">
-  <div class="avatar">P</div>
+  <div class="avatar" id="avatar">?</div>
   <div id="playerText">Player</div>
 </div>
 <div class="no-games-text" id="noGamesText"></div>
@@ -357,6 +429,7 @@
 
 <!-- Gear Button -->
 <button class="gear-button" id="gearButton">⚙️</button>
+
 <!-- Gear Menu -->
 <div class="gear-menu" id="gearMenu">
   <button id="lightModeBtn">Light Mode</button>
@@ -427,8 +500,7 @@ const gamesData = [
 ];
 
 let installedGames = [];
-
-let allItems = []; // Games + Store
+let allItems = [];
 let currentIndex = 0;
 
 const container = document.getElementById('gamesContainer');
@@ -438,17 +510,61 @@ const storeGamesContainer = document.getElementById('storeGamesContainer');
 const closeStore = document.getElementById('closeStore');
 const searchInput = document.getElementById('searchInput');
 const noResults = document.getElementById('noResults');
-
 const gearButton = document.getElementById('gearButton');
 const gearMenu = document.getElementById('gearMenu');
 const playerText = document.getElementById('playerText');
-
 const closeBtn = document.getElementById('closeStore');
+const avatar = document.getElementById('avatar');
+
+// ────────────────────────────────────────────────
+// Username prompt logic – asked EVERY TIME
+// ────────────────────────────────────────────────
+const usernameOverlay = document.getElementById('username-overlay');
+const usernameInput = document.getElementById('username-input');
+const confirmBtn = document.getElementById('confirm-username');
+
+function updateConfirmButton() {
+  const trimmed = usernameInput.value.trim();
+  confirmBtn.disabled = trimmed.length === 0;
+  if (trimmed.length > 0) {
+    avatar.textContent = trimmed.charAt(0).toUpperCase();
+  }
+}
+
+usernameInput.addEventListener('input', updateConfirmButton);
+
+usernameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !confirmBtn.disabled) {
+    confirmBtn.click();
+  }
+});
+
+confirmBtn.addEventListener('click', () => {
+  const name = usernameInput.value.trim();
+  if (!name) return;
+
+  playerText.textContent = name;
+  avatar.textContent = name.charAt(0).toUpperCase();
+
+  usernameOverlay.classList.add('hidden');
+
+  // Now start the actual application
+  initStoreMenu();
+  initHomeScreen();
+  updateFocus();
+});
+
+// Focus input and update button state on load
+usernameInput.focus();
+updateConfirmButton();
+
+// ────────────────────────────────────────────────
+// Everything below is your original logic
+// ────────────────────────────────────────────────
 
 // Set initial theme to light mode on startup
 document.body.style.backgroundColor = 'white';
 document.querySelector('.store-overlay').style.backgroundColor = 'white';
-// Set "X" button to black initially
 closeBtn.style.color = 'black';
 
 function initStoreMenu() {
@@ -469,7 +585,6 @@ function initStoreMenu() {
     `;
     storeGamesContainer.appendChild(gameDiv);
   });
-  // Attach event listeners
   storeGamesContainer.querySelectorAll('.install-btn').forEach(btn => {
     const newBtn = btn.cloneNode(true);
     btn.parentNode.replaceChild(newBtn, btn);
@@ -554,21 +669,19 @@ function updateFocus() {
 }
 
 // Show/hide gear menu
-document.getElementById('gearButton').addEventListener('click', () => {
+gearButton.addEventListener('click', () => {
   gearMenu.classList.toggle('show');
 });
 
 // Mode buttons
-const modeBtnLight = document.getElementById('lightModeBtn');
-const modeBtnDark = document.getElementById('darkModeBtn');
-
-modeBtnLight.addEventListener('click', () => {
+document.getElementById('lightModeBtn').addEventListener('click', () => {
   document.body.style.backgroundColor = 'white';
   document.querySelector('.store-overlay').style.backgroundColor = 'white';
   playerText.style.color = '#333';
   closeBtn.style.color = 'black';
 });
-modeBtnDark.addEventListener('click', () => {
+
+document.getElementById('darkModeBtn').addEventListener('click', () => {
   document.body.style.backgroundColor = '#222';
   document.querySelector('.store-overlay').style.backgroundColor = '#222';
   playerText.style.color = 'white';
@@ -577,7 +690,7 @@ modeBtnDark.addEventListener('click', () => {
 
 // Close gear menu when clicking outside
 document.addEventListener('click', (e) => {
-  if (!gearMenu.contains(e.target) && e.target !== document.getElementById('gearButton')) {
+  if (!gearMenu.contains(e.target) && e.target !== gearButton) {
     gearMenu.classList.remove('show');
   }
 });
@@ -628,7 +741,7 @@ container.addEventListener('mousemove', (e) => {
   }
 });
 
-document.getElementById('closeStore').addEventListener('click', () => {
+closeStore.addEventListener('click', () => {
   storeOverlay.classList.remove('active');
 });
 
@@ -841,10 +954,6 @@ function startControllerPolling() {
 
 setInterval(startControllerPolling, 200); // Poll every 200ms for simplicity
 
-// Initialize everything
-initStoreMenu();
-initHomeScreen();
-updateFocus();
 </script>
 </body>
 </html>
